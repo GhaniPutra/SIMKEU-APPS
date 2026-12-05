@@ -11,7 +11,12 @@ class CartItem {
 
   CartItem({required this.product, this.quantity = 1});
 
-  double get subtotal => product.sellPrice * quantity;
+  double get subtotal => _roundMoney(product.sellPrice * quantity);
+  double get discount => product.discountForQuantity(quantity);
+  double get tax => _roundMoney((subtotal - discount) * product.taxRate / 100);
+  double get total => _roundMoney(subtotal - discount + tax);
+
+  double _roundMoney(double value) => (value * 100).roundToDouble() / 100;
 }
 
 class CartProvider extends ChangeNotifier {
@@ -22,9 +27,12 @@ class CartProvider extends ChangeNotifier {
   bool           get isEmpty   => _items.isEmpty;
   int            get itemCount => _items.values.fold(0, (s, e) => s + e.quantity);
 
-  // Total harga semua item
-  double get total =>
+  double get subtotal =>
       _items.values.fold(0.0, (sum, item) => sum + item.subtotal);
+  double get discount =>
+      _items.values.fold(0.0, (sum, item) => sum + item.discount);
+  double get tax => _items.values.fold(0.0, (sum, item) => sum + item.tax);
+  double get total => _items.values.fold(0.0, (sum, item) => sum + item.total);
 
   int quantityOf(int productId) => _items[productId]?.quantity ?? 0;
 

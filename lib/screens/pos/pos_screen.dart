@@ -100,6 +100,26 @@ class _POSScreenState extends State<POSScreen> {
               onChanged: productProv.setSearch,
             ),
           ),
+          if (productProv.hasPromotions)
+            Padding(
+              padding: const EdgeInsets.only(left: 20, right: 20, bottom: 8),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: FilterChip(
+                  avatar: const Icon(Icons.sell_outlined, size: 17),
+                  label: const Text('Promo event'),
+                  selected: productProv.promotionsOnly,
+                  onSelected: productProv.setPromotionsOnly,
+                  showCheckmark: false,
+                  selectedColor: AppColors.successSoft,
+                  labelStyle: GoogleFonts.inter(
+                    color: AppColors.textPrimary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
           if (labels.length > 1)
             Padding(
               padding: const EdgeInsets.only(left: 20, bottom: 8),
@@ -128,7 +148,10 @@ class _POSScreenState extends State<POSScreen> {
                       )
                     : productProv.products.isEmpty
                         ? Center(
-                            child: Text('Produk tidak ditemukan',
+                            child: Text(
+                                productProv.promotionsOnly
+                                    ? 'Tidak ada produk promo yang cocok'
+                                    : 'Produk tidak ditemukan',
                                 style: GoogleFonts.inter(
                                     color: AppColors.textHint)))
                         : GridView.builder(

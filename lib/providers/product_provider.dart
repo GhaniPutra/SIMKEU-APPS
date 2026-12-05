@@ -16,6 +16,7 @@ class ProductProvider extends ChangeNotifier {
   String? _errorMessage;
   String  _searchQuery  = '';
   int?    _selectedCategoryId;
+  bool    _promotionsOnly = false;
 
   List<ProductModel>  get products   => _filtered;
   List<ProductModel>  get allProducts => _products;
@@ -23,6 +24,8 @@ class ProductProvider extends ChangeNotifier {
   bool                get isLoading  => _isLoading;
   String?             get errorMessage => _errorMessage;
   int?                get selectedCategoryId => _selectedCategoryId;
+  bool                get promotionsOnly => _promotionsOnly;
+  bool                get hasPromotions => _products.any((product) => product.isEventPromoted);
 
   // ── Ambil semua produk dari API ───────────────────────
   Future<void> fetchProducts() async {
@@ -33,7 +36,7 @@ class ProductProvider extends ChangeNotifier {
     final result = await ApiService.get(ApiConstants.posItems);
 
     if (result['success'] == true) {
-      final raw = result['data'];
+      final raw  = result['data'];
       // Pagination response: data ada di raw['data'], atau langsung list
       final list = (raw is Map ? raw['data'] : raw) as List<dynamic>? ?? [];
       _products = list
@@ -52,7 +55,7 @@ class ProductProvider extends ChangeNotifier {
   Future<void> fetchCategories() async {
     final result = await ApiService.get(ApiConstants.categories);
     if (result['success'] == true) {
-      final raw  = result['data'];
+      final raw = result['data'];
       final list = (raw is Map ? raw['data'] : raw) as List<dynamic>? ?? [];
       _categories = list
           .map((e) => CategoryModel.fromJson(e as Map<String, dynamic>))
@@ -72,13 +75,20 @@ class ProductProvider extends ChangeNotifier {
     _applyFilter();
   }
 
+  void setPromotionsOnly(bool value) {
+    _promotionsOnly = value;
+    _applyFilter();
+  }
+
   void _applyFilter() {
     _filtered = _products.where((p) {
       final matchesSearch = _searchQuery.isEmpty ||
           p.name.toLowerCase().contains(_searchQuery);
       final matchesCategory = _selectedCategoryId == null ||
           p.categoryId == _selectedCategoryId;
-      return matchesSearch && matchesCategory;
+      return matchesSearch &&
+          matchesCategory &&
+          (!_promotionsOnly || p.isEventPromoted);
     }).toList();
     notifyListeners();
   }

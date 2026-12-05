@@ -7,6 +7,7 @@ import '../../providers/auth_provider.dart';
 import '../../widgets/kasir/kasir_ui.dart';
 import '../auth/login_screen.dart';
 import '../expenses/expense_screen.dart';
+import '../events/event_customers_screen.dart';
 import '../pos/product_manage_screen.dart';
 import '../settings/settings_screen.dart';
 import '../stock/stock_allocation_screen.dart';
@@ -67,38 +68,66 @@ class MoreScreen extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                       fontSize: 16)),
               Text(user?.email ?? 'kasir@simkeu.id',
-                  style: GoogleFonts.inter(color: Colors.white54, fontSize: 12)),
-              const SizedBox(height: 28),
-              _nav(context, Icons.home_rounded, 'Beranda',
-                  selected: true, onTap: () => onGoTab?.call(0)),
-              _nav(context, Icons.receipt_long_rounded, 'Transaksi',
-                  onTap: () => onGoTab?.call(1)),
-              _nav(context, Icons.grid_view_rounded, 'Produk',
-                  onTap: () => onGoTab?.call(2)),
-              _nav(context, Icons.history_rounded, 'Riwayat',
-                  onTap: () => onGoTab?.call(1)),
-              _nav(context, Icons.settings_outlined, 'Pengaturan', onTap: () {
-                Navigator.push(context,
-                    MaterialPageRoute(builder: (_) => const SettingsScreen()));
-              }),
-              _nav(context, Icons.inventory_2_outlined, 'Kelola Produk',
-                  onTap: () {
-                Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) => const ProductManageScreen()));
-              }),
-              _nav(context, Icons.payments_outlined, 'Pengeluaran', onTap: () {
-                Navigator.push(context,
-                    MaterialPageRoute(builder: (_) => const _ExpensePage()));
-              }),
-              _nav(context, Icons.inventory_outlined, 'Alokasi Stok', onTap: () {
-                Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) => const StockAllocationScreen()));
-              }),
-              const Spacer(),
+                  style:
+                      GoogleFonts.inter(color: Colors.white54, fontSize: 12)),
+              const SizedBox(height: 16),
+              Expanded(
+                child: ListView(
+                  padding: EdgeInsets.zero,
+                  children: [
+                    _nav(context, Icons.home_rounded, 'Beranda',
+                        selected: true, onTap: () => onGoTab?.call(0)),
+                    _nav(context, Icons.receipt_long_rounded, 'Transaksi',
+                        onTap: () => onGoTab?.call(1)),
+                    _nav(context, Icons.grid_view_rounded, 'Produk',
+                        onTap: () => onGoTab?.call(2)),
+                    _nav(context, Icons.history_rounded, 'Riwayat',
+                        onTap: () => onGoTab?.call(1)),
+                    _nav(context, Icons.settings_outlined, 'Pengaturan',
+                        onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => const SettingsScreen()),
+                      );
+                    }),
+                    _nav(context, Icons.inventory_2_outlined, 'Kelola Produk',
+                        onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => const ProductManageScreen()),
+                      );
+                    }),
+                    _nav(context, Icons.payments_outlined, 'Pengeluaran',
+                        onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const _ExpensePage()),
+                      );
+                    }),
+                    if (user?.permissions.contains('customers.view') == true ||
+                        user?.permissions.contains('customers.create') == true)
+                      _nav(context, Icons.groups_outlined, 'Peserta Event',
+                          onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const EventCustomersScreen(),
+                          ),
+                        );
+                      }),
+                    _nav(context, Icons.inventory_outlined, 'Alokasi Stok',
+                        onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => const StockAllocationScreen()),
+                      );
+                    }),
+                  ],
+                ),
+              ),
               _nav(context, Icons.logout_rounded, 'Keluar', onTap: () async {
                 await context.read<AuthProvider>().logout();
                 if (context.mounted) {

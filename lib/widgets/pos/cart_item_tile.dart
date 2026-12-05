@@ -60,13 +60,41 @@ class CartItemTile extends StatelessWidget {
                     ),
                   ],
                 ),
-                Text(
-                  CurrencyFormatter.format(item.product.sellPrice),
-                  style: GoogleFonts.inter(
-                    color: AppColors.textSecondary,
-                    fontSize: 12,
+                if (item.product.hasDiscount) ...[
+                  Row(
+                    children: [
+                      Text(
+                        CurrencyFormatter.format(item.product.sellPrice),
+                        style: GoogleFonts.inter(
+                          color: AppColors.textSecondary,
+                          fontSize: 11,
+                          decoration: TextDecoration.lineThrough,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        CurrencyFormatter.format(item.product.discountedPrice),
+                        style: GoogleFonts.inter(
+                          color: AppColors.secondaryDark,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      if (item.product.isEventPromoted) ...[
+                        const SizedBox(width: 6),
+                        const Icon(Icons.sell_outlined,
+                            size: 14, color: AppColors.secondaryDark),
+                      ],
+                    ],
                   ),
-                ),
+                ] else
+                  Text(
+                    CurrencyFormatter.format(item.product.sellPrice),
+                    style: GoogleFonts.inter(
+                      color: AppColors.textSecondary,
+                      fontSize: 12,
+                    ),
+                  ),
                 const SizedBox(height: 8),
                 Row(
                   children: [
@@ -77,7 +105,7 @@ class CartItemTile extends StatelessWidget {
                     ),
                     const Spacer(),
                     Text(
-                      CurrencyFormatter.format(item.subtotal),
+                      CurrencyFormatter.format(item.total),
                       style: GoogleFonts.inter(
                         color: AppColors.textPrimary,
                         fontSize: 13,

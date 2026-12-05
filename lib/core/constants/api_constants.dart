@@ -3,7 +3,7 @@
 
 class ApiConstants {
   // Base URL backend Laravel — ganti jika IP berubah
-  static const String serverUrl = 'http://10.75.21.192:8000';
+  static const String serverUrl = 'http://172.21.68.192:8000';
   static const String baseUrl = '$serverUrl/api';
   static const String broadcastAuth = '$baseUrl/broadcasting/auth';
   static const String reverbAppKey = String.fromEnvironment('REVERB_APP_KEY');
@@ -48,6 +48,8 @@ class ApiConstants {
   // ── Dashboard ─────────────────────────────────────────
   static const String dashboard = '$baseUrl/dashboard';
   static const String dashboardSummary = '$baseUrl/dashboard/summary';
+  static const String activeEvent = '$baseUrl/events/active';
+  static const String customers = '$baseUrl/customers';
 
   // ── Products ──────────────────────────────────────────
   static const String products = '$baseUrl/products';

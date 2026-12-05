@@ -21,6 +21,14 @@ class ProductCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final outOfStock = product.stock == 0;
+    final discounted =
+        product.hasDiscount && product.discountedPrice < product.sellPrice;
+    final discountValue = product.isEventPromoted
+        ? product.eventDiscountValue
+        : product.discountRate;
+    final discountLabel = product.eventDiscountType == 'fixed'
+        ? '-${CurrencyFormatter.format(discountValue)}'
+        : '-${discountValue.toStringAsFixed(0)}%';
 
     return GestureDetector(
       onTap: onTap,
@@ -39,8 +47,32 @@ class ProductCard extends StatelessWidget {
                 child: Stack(
                   children: [
                     Center(
-                      child: ProductThumb(product: product, size: 88, radius: 18),
+                      child:
+                          ProductThumb(product: product, size: 88, radius: 18),
                     ),
+                    if (product.hasDiscount)
+                      Positioned(
+                        top: 0,
+                        left: 0,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 7, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: AppColors.successSoft,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            discountLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.inter(
+                              color: AppColors.secondaryDark,
+                              fontSize: 9,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ),
                     if (cartQty > 0)
                       Positioned(
                         top: 0,
@@ -77,14 +109,41 @@ class ProductCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 2),
-              Text(
-                outOfStock ? 'Stok habis' : CurrencyFormatter.format(product.sellPrice),
-                style: GoogleFonts.inter(
-                  color: outOfStock ? AppColors.error : AppColors.textPrimary,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
+              if (outOfStock)
+                Text(
+                  'Stok habis',
+                  style: GoogleFonts.inter(
+                    color: AppColors.error,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                )
+              else if (discounted) ...[
+                Text(
+                  CurrencyFormatter.format(product.sellPrice),
+                  style: GoogleFonts.inter(
+                    color: AppColors.textSecondary,
+                    fontSize: 10,
+                    decoration: TextDecoration.lineThrough,
+                  ),
                 ),
-              ),
+                Text(
+                  CurrencyFormatter.format(product.discountedPrice),
+                  style: GoogleFonts.inter(
+                    color: AppColors.secondaryDark,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ] else
+                Text(
+                  CurrencyFormatter.format(product.sellPrice),
+                  style: GoogleFonts.inter(
+                    color: AppColors.textPrimary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
             ],
           ),
         ),

@@ -25,8 +25,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   @override
   void initState() {
     super.initState();
-    final existing =
-        context.read<CartProvider>().quantityOf(widget.product.id);
+    final existing = context.read<CartProvider>().quantityOf(widget.product.id);
     if (existing > 0) _qty = existing;
   }
 
@@ -66,14 +65,44 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  CurrencyFormatter.format(p.sellPrice),
-                  style: GoogleFonts.inter(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                if (p.hasDiscount) ...[
+                  Text(
+                    CurrencyFormatter.format(p.sellPrice),
+                    style: GoogleFonts.inter(
+                      fontSize: 14,
+                      color: AppColors.textSecondary,
+                      decoration: TextDecoration.lineThrough,
+                    ),
                   ),
-                ),
+                  Text(
+                    CurrencyFormatter.format(p.discountedPrice),
+                    style: GoogleFonts.inter(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.secondaryDark,
+                    ),
+                  ),
+                  if (p.isEventPromoted)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(
+                        'Harga promo event',
+                        style: GoogleFonts.inter(
+                          color: AppColors.secondaryDark,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                ] else
+                  Text(
+                    CurrencyFormatter.format(p.sellPrice),
+                    style: GoogleFonts.inter(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
                 const SizedBox(height: 16),
                 Row(
                   children: [
@@ -118,7 +147,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   onPressed: p.stock == 0
                       ? null
                       : () {
-                          context.read<CartProvider>().addProduct(p, quantity: _qty);
+                          context
+                              .read<CartProvider>()
+                              .addProduct(p, quantity: _qty);
                           CustomToast.showSuccess(
                               context, '${p.name} ditambahkan');
                           Navigator.of(context).push(
@@ -128,7 +159,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         },
                 ),
                 const SizedBox(height: 24),
-                _meta('Kategori', p.categoryName ?? 'Umum', Icons.sell_outlined),
+                _meta(
+                    'Kategori', p.categoryName ?? 'Umum', Icons.sell_outlined),
                 _meta('Satuan', p.unit, Icons.straighten_outlined),
                 _meta('Kode Produk', productSku(p), Icons.qr_code_2_rounded),
               ],

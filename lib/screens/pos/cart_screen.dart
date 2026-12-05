@@ -75,9 +75,15 @@ class CartScreen extends StatelessWidget {
                   ),
                   child: Column(
                     children: [
-                      _row('Subtotal', CurrencyFormatter.format(cart.total)),
+                      _row('Subtotal', CurrencyFormatter.format(cart.subtotal)),
                       const SizedBox(height: 8),
-                      _row('Diskon', CurrencyFormatter.format(0)),
+                      if (cart.discount > 0)
+                        _row('Diskon',
+                            '-${CurrencyFormatter.format(cart.discount)}'),
+                      if (cart.tax > 0) ...[
+                        const SizedBox(height: 8),
+                        _row('Pajak', CurrencyFormatter.format(cart.tax)),
+                      ],
                       const SizedBox(height: 12),
                       _row('Total', CurrencyFormatter.format(cart.total),
                           bold: true),

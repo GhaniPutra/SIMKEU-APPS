@@ -7,6 +7,7 @@ import '../../core/constants/app_colors.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../models/sale_model.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/event_provider.dart';
 import '../../providers/sale_provider.dart';
 import '../../widgets/kasir/kasir_ui.dart';
 import '../pos/cart_screen.dart';
@@ -16,6 +17,7 @@ class HomeScreen extends StatelessWidget {
   final bool isRefreshing;
   final Future<void> Function() onRefresh;
   final VoidCallback onOpenProducts;
+  final VoidCallback onOpenPromotions;
   final VoidCallback onOpenTransactions;
 
   const HomeScreen({
@@ -23,6 +25,7 @@ class HomeScreen extends StatelessWidget {
     required this.isRefreshing,
     required this.onRefresh,
     required this.onOpenProducts,
+    required this.onOpenPromotions,
     required this.onOpenTransactions,
   });
 
@@ -30,6 +33,7 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     final sales = context.watch<SaleProvider>();
+    final events = context.watch<EventProvider>();
     final name = auth.currentUser?.name ?? 'Kasir';
     final soldCount = sales.sales.fold<int>(
       0,
@@ -80,9 +84,14 @@ class HomeScreen extends StatelessWidget {
                     ],
                   ),
                 ),
-                _roundIcon(Icons.notifications_none_rounded, () {}),
               ],
             ),
+            if (events.isLoadingEvent ||
+                events.eventError != null ||
+                events.activeEvent != null) ...[
+              const SizedBox(height: 16),
+              _eventBanner(events),
+            ],
             const SizedBox(height: 20),
             SoftCard(
               child: Row(
@@ -238,6 +247,103 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
+  Widget _eventBanner(EventProvider events) {
+    final event = events.activeEvent;
+    if (events.isLoadingEvent && event == null) {
+      return const SizedBox(
+        height: 64,
+        child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+      );
+    }
+    if (events.eventError != null && event == null) {
+      return SoftCard(
+        child: Row(
+          children: [
+            const Icon(Icons.error_outline, color: AppColors.error),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Event tidak dapat dimuat. Periksa koneksi lalu coba lagi.',
+                style: GoogleFonts.inter(
+                    fontSize: 12, color: AppColors.textPrimary),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Muat ulang event',
+              onPressed: events.fetchActiveEvent,
+              icon: const Icon(Icons.refresh_rounded),
+            ),
+          ],
+        ),
+      );
+    }
+    if (event == null) return const SizedBox.shrink();
+
+    final dateFormat = DateFormat('d MMM yyyy', 'id_ID');
+    final dates =
+        '${dateFormat.format(event.startDate)} s.d. ${dateFormat.format(event.endDate)}';
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.navy,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.local_activity_outlined,
+                  color: AppColors.success, size: 19),
+              const SizedBox(width: 8),
+              Text(
+                'Event aktif',
+                style: GoogleFonts.inter(
+                  color: AppColors.onNavy,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            event.name,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.inter(
+              color: Colors.white,
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            dates,
+            style: GoogleFonts.inter(
+              color: AppColors.onNavy,
+              fontSize: 12,
+            ),
+          ),
+          if (event.promotionCount > 0) ...[
+            const SizedBox(height: 8),
+            TextButton.icon(
+              onPressed: onOpenPromotions,
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.white,
+                minimumSize: const Size(44, 44),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+              ),
+              icon: const Icon(Icons.sell_outlined, size: 18),
+              label: const Text('Lihat produk promo'),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   Widget _miniStat(String label, String value) {
     return SoftCard(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
@@ -259,23 +365,6 @@ class HomeScreen extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _roundIcon(IconData icon, VoidCallback onTap) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
-        width: 42,
-        height: 42,
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(14),
-          boxShadow: AppColors.softShadow,
-        ),
-        child: Icon(icon, color: AppColors.navy, size: 20),
       ),
     );
   }
@@ -338,7 +427,8 @@ class _SaleRow extends StatelessWidget {
 
   String _formatDate(String raw) {
     try {
-      return DateFormat('dd MMM yyyy • HH:mm').format(DateTime.parse(raw).toLocal());
+      return DateFormat('dd MMM yyyy • HH:mm')
+          .format(DateTime.parse(raw).toLocal());
     } catch (_) {
       return raw;
     }

@@ -8,6 +8,7 @@ import '../../core/services/auth_service.dart';
 import '../../core/services/realtime_service.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/employee_provider.dart';
+import '../../providers/event_provider.dart';
 import '../../providers/expense_provider.dart';
 import '../../providers/product_provider.dart';
 import '../../providers/sale_provider.dart';
@@ -34,6 +35,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   StreamSubscription<bool>? _connectionSubscription;
   Timer? _fallbackTimer;
   bool _hasConnected = false;
+  bool _hasOpenedPos = false;
   bool _realtimeStarted = false;
   bool _realtimeStarting = false;
   late final AuthProvider _authProvider;
@@ -128,21 +130,45 @@ class _DashboardScreenState extends State<DashboardScreen>
     if (state != AppLifecycleState.resumed) return;
     unawaited(_realtime.reconnect());
     unawaited(_syncResources(_realtime.resources));
+    if (_selectedIndex == 2) {
+      unawaited(context.read<ProductProvider>().fetchProducts());
+    }
+    final permissions =
+        _authProvider.currentUser?.permissions.toSet() ?? <String>{};
+    if (permissions.contains('pos.mobile.use') ||
+        permissions.contains('events.view')) {
+      unawaited(context.read<EventProvider>().fetchActiveEvent());
+    }
   }
 
   Future<void> _loadData() async {
     if (!mounted || _isRefreshing) return;
     setState(() => _isRefreshing = true);
-    final employeeId = context.read<AuthProvider>().currentUser?.id ?? 0;
+    final user = context.read<AuthProvider>().currentUser;
+    final employeeId = user?.id ?? 0;
+    final permissions = user?.permissions.toSet() ?? <String>{};
     await Future.wait([
       context.read<SaleProvider>().fetchDashboard(),
       context.read<SaleProvider>().fetchSales(),
+      if (permissions.contains('pos.mobile.use') ||
+          permissions.contains('events.view'))
+        context.read<EventProvider>().fetchActiveEvent(),
       if (employeeId > 0)
         context
             .read<StockAllocationProvider>()
             .fetchPendingAllocations(employeeId: employeeId),
     ]);
     if (mounted) setState(() => _isRefreshing = false);
+  }
+
+  void _selectTab(int index) {
+    if (index == 2 && _selectedIndex != index) {
+      if (_hasOpenedPos) {
+        unawaited(context.read<ProductProvider>().fetchProducts());
+      }
+      _hasOpenedPos = true;
+    }
+    setState(() => _selectedIndex = index);
   }
 
   @override
@@ -162,13 +188,20 @@ class _DashboardScreenState extends State<DashboardScreen>
       HomeScreen(
         isRefreshing: _isRefreshing,
         onRefresh: _loadData,
-        onOpenProducts: () => setState(() => _selectedIndex = 2),
-        onOpenTransactions: () => setState(() => _selectedIndex = 1),
+        onOpenProducts: () {
+          context.read<ProductProvider>().setPromotionsOnly(false);
+          _selectTab(2);
+        },
+        onOpenPromotions: () {
+          context.read<ProductProvider>().setPromotionsOnly(true);
+          _selectTab(2);
+        },
+        onOpenTransactions: () => _selectTab(1),
       ),
       const SalesHistoryScreen(),
       const POSScreen(),
       MoreScreen(
-        onGoTab: (i) => setState(() => _selectedIndex = i),
+        onGoTab: _selectTab,
       ),
     ];
 
@@ -178,7 +211,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       body: IndexedStack(index: _selectedIndex, children: pages),
       bottomNavigationBar: KasirBottomNav(
         index: _selectedIndex,
-        onChanged: (i) => setState(() => _selectedIndex = i),
+        onChanged: _selectTab,
       ),
     );
   }
