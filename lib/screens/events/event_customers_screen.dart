@@ -49,13 +49,13 @@ class _EventCustomersScreenState extends State<EventCustomersScreen> {
     if (_formKey.currentState?.validate() != true) return;
 
     final events = context.read<EventProvider>();
-    final error = await events.registerCustomer(
+    final result = await events.registerCustomer(
       name: _nameController.text.trim(),
       phone: _phoneController.text.trim(),
     );
     if (!mounted) return;
-    if (error != null) {
-      CustomToast.showError(context, error);
+    if (result.error != null) {
+      CustomToast.showError(context, result.error!);
       return;
     }
 

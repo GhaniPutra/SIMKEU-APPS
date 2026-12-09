@@ -21,7 +21,7 @@ class ApiConstants {
       configuredReverbHost.isEmpty ? Uri.parse(serverUrl).host : configuredReverbHost;
 
   /// Membuat URL publik untuk path gambar yang dikembalikan Laravel.
-  /// Backend biasanya mengirim `products/nama-file.jpg`, tetapi URL absolut
+  /// Backend biasanya mengirim `products/nama-file.jpg`, tetapi URL absolut 
   /// dan path yang sudah diawali `storage/` juga tetap didukung.
   static String? productImageUrl(String? imagePath) {
     final path = imagePath?.trim();

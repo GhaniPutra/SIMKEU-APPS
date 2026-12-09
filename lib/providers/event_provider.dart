@@ -11,6 +11,9 @@ class EventProvider extends ChangeNotifier {
   bool _isLoadingEvent = false;
   bool _isLoadingCustomers = false;
   bool _isRegisteringCustomer = false;
+  Future<void>? _activeEventRequest;
+  Future<void>? _customersRequest;
+  int? _customersRequestEventId;
   String? _eventError;
   String? _customersError;
 
@@ -23,7 +26,19 @@ class EventProvider extends ChangeNotifier {
   String? get customersError => _customersError;
 
   Future<void> fetchActiveEvent() async {
-    if (_isLoadingEvent) return;
+    final request = _activeEventRequest;
+    if (request != null) return request;
+
+    final activeEventRequest = _fetchActiveEvent();
+    _activeEventRequest = activeEventRequest;
+    try {
+      await activeEventRequest;
+    } finally {
+      _activeEventRequest = null;
+    }
+  }
+
+  Future<void> _fetchActiveEvent() async {
     _isLoadingEvent = true;
     _eventError = null;
     notifyListeners();
@@ -52,14 +67,37 @@ class EventProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> fetchCustomers() async {
-    if (_isLoadingCustomers) return;
+  Future<void> fetchCustomers({int? eventId}) async {
+    while (_customersRequest != null) {
+      final request = _customersRequest!;
+      if (_customersRequestEventId == eventId) return request;
+      await request;
+    }
+
+    final request = _fetchCustomers(eventId);
+    _customersRequest = request;
+    _customersRequestEventId = eventId;
+    try {
+      await request;
+    } finally {
+      if (identical(_customersRequest, request)) {
+        _customersRequest = null;
+        _customersRequestEventId = null;
+      }
+    }
+  }
+
+  Future<void> _fetchCustomers(int? eventId) async {
     _isLoadingCustomers = true;
     _customersError = null;
+    _customers = [];
     notifyListeners();
 
     try {
-      final result = await ApiService.get(ApiConstants.customers);
+      final result = await ApiService.get(
+        ApiConstants.customers,
+        queryParams: eventId == null ? null : {'event_id': '$eventId'},
+      );
       if (result['success'] == true) {
         final raw = result['data'];
         final data = raw is Map ? raw['data'] : raw;
@@ -83,23 +121,33 @@ class EventProvider extends ChangeNotifier {
     }
   }
 
-  Future<String?> registerCustomer({
+  Future<({EventCustomerModel? customer, String? error})> registerCustomer({
     required String name,
     String? phone,
   }) async {
     _isRegisteringCustomer = true;
     notifyListeners();
 
-    final result = await ApiService.post(ApiConstants.customers, {
-      'name': name,
-      if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
-    });
+    try {
+      final result = await ApiService.post(ApiConstants.customers, {
+        'name': name,
+        if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
+      });
+      if (result['success'] != true) {
+        return (
+          customer: null,
+          error: result['message'] as String? ?? 'Peserta gagal didaftarkan.',
+        );
+      }
 
-    _isRegisteringCustomer = false;
-    notifyListeners();
-
-    return result['success'] == true
-        ? null
-        : result['message'] as String? ?? 'Peserta gagal didaftarkan.';
+      final data = result['data'];
+      if (data is! Map<String, dynamic>) {
+        throw const FormatException('Format peserta terdaftar tidak valid.');
+      }
+      return (customer: EventCustomerModel.fromJson(data), error: null);
+    } finally {
+      _isRegisteringCustomer = false;
+      notifyListeners();
+    }
   }
 }

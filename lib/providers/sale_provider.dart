@@ -7,43 +7,43 @@ import '../core/services/api_service.dart';
 import '../models/sale_model.dart';
 
 class SaleProvider extends ChangeNotifier {
-  List<SaleModel> _sales                = [];
-  List<dynamic>   _salesReportByProduct = [];
-  SaleModel?      _lastSale;
-  bool            _isLoading            = false;
-  String?         _errorMessage;
-  String?         _dashboardError;
+  List<SaleModel> _sales = [];
+  List<dynamic> _salesReportByProduct = [];
+  SaleModel? _lastSale;
+  bool _isLoading = false;
+  String? _errorMessage;
+  String? _dashboardError;
   String? _salesSearch;
   String? _salesMethod;
 
   // Data dashboard summary
-  double _todayTotal      = 0;
-  int    _todayCount      = 0;
-  double _monthTotal      = 0;
+  double _todayTotal = 0;
+  int _todayCount = 0;
+  double _monthTotal = 0;
   double _todayExpenseTotal = 0;
   List<String> _trendLabels = [];
   List<double> _revenueTrend = [];
   List<double> _expenseTrend = [];
 
-  List<SaleModel> get sales                => _sales;
-  List<dynamic>   get salesReportByProduct => _salesReportByProduct;
-  SaleModel?      get lastSale             => _lastSale;
-  bool            get isLoading            => _isLoading;
-  String?         get errorMessage         => _errorMessage;
-  String?         get dashboardError       => _dashboardError;
-  double          get todayTotal           => _todayTotal;
-  int             get todayCount           => _todayCount;
-  double          get monthTotal           => _monthTotal;
-  double          get todayExpenseTotal    => _todayExpenseTotal;
-  List<String>    get trendLabels          => _trendLabels;
-  List<double>    get revenueTrend         => _revenueTrend;
-  List<double>    get expenseTrend         => _expenseTrend;
+  List<SaleModel> get sales => _sales;
+  List<dynamic> get salesReportByProduct => _salesReportByProduct;
+  SaleModel? get lastSale => _lastSale;
+  bool get isLoading => _isLoading;
+  String? get errorMessage => _errorMessage;
+  String? get dashboardError => _dashboardError;
+  double get todayTotal => _todayTotal;
+  int get todayCount => _todayCount;
+  double get monthTotal => _monthTotal;
+  double get todayExpenseTotal => _todayExpenseTotal;
+  List<String> get trendLabels => _trendLabels;
+  List<double> get revenueTrend => _revenueTrend;
+  List<double> get expenseTrend => _expenseTrend;
 
   // ── Ambil riwayat penjualan ───────────────────────────
   Future<void> fetchSales({String? search, String? metode}) async {
     _salesSearch = search;
     _salesMethod = metode;
-    _isLoading    = true;
+    _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
@@ -60,13 +60,14 @@ class SaleProvider extends ChangeNotifier {
       );
 
       if (result['success'] == true) {
-        final raw  = result['data'];
+        final raw = result['data'];
         final list = (raw is Map ? raw['data'] : raw) as List<dynamic>? ?? [];
         _sales = list
             .map((e) => SaleModel.fromJson(e as Map<String, dynamic>))
             .toList();
       } else {
-        _errorMessage = result['message'] as String? ?? 'Gagal memuat penjualan';
+        _errorMessage =
+            result['message'] as String? ?? 'Gagal memuat penjualan';
       }
     } catch (error) {
       _errorMessage = 'Data penjualan tidak dapat dibaca: $error';
@@ -94,17 +95,22 @@ class SaleProvider extends ChangeNotifier {
           _monthTotal = _toDouble(summary['revenue_month']);
           _todayExpenseTotal = _toDouble(summary['expense_today']);
           _trendLabels = (trends['labels'] as List<dynamic>? ?? [])
-              .map((value) => value.toString()).toList();
+              .map((value) => value.toString())
+              .toList();
           _revenueTrend = (trends['revenue_data'] as List<dynamic>? ?? [])
-              .map(_toDouble).toList();
+              .map(_toDouble)
+              .toList();
           _expenseTrend = (trends['expense_data'] as List<dynamic>? ?? [])
-              .map(_toDouble).toList();
+              .map(_toDouble)
+              .toList();
           notifyListeners();
           return;
         }
-        _dashboardError = result['message'] as String? ?? 'Ringkasan belum dapat dimuat.';
+        _dashboardError =
+            result['message'] as String? ?? 'Ringkasan belum dapat dimuat.';
       } else {
-        _dashboardError = result['message'] as String? ?? 'Ringkasan belum dapat dimuat.';
+        _dashboardError =
+            result['message'] as String? ?? 'Ringkasan belum dapat dimuat.';
       }
     } catch (error) {
       _dashboardError = 'Ringkasan tidak dapat dibaca: $error';
@@ -124,13 +130,17 @@ class SaleProvider extends ChangeNotifier {
     required List<Map<String, dynamic>> items,
     required String paymentMethod,
     String? notes,
+    int? customerId,
+    Map<String, String>? newCustomer,
   }) async {
     _isLoading = true;
     notifyListeners();
 
     final body = {
-      'payment_method' : paymentMethod == 'ewallet' ? 'qris' : paymentMethod,
-      'items'          : items,
+      'payment_method': paymentMethod == 'ewallet' ? 'qris' : paymentMethod,
+      'items': items,
+      if (customerId != null) 'customer_id': customerId,
+      if (newCustomer != null) 'new_customer': newCustomer,
       if (notes != null && notes.isNotEmpty) 'notes': notes,
     };
 
@@ -157,7 +167,7 @@ class SaleProvider extends ChangeNotifier {
     String? startDate,
     String? endDate,
   }) async {
-    _isLoading    = true;
+    _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
@@ -175,7 +185,8 @@ class SaleProvider extends ChangeNotifier {
       final list = (raw is List) ? raw : (raw is Map ? raw['data'] : []);
       _salesReportByProduct = list as List<dynamic>;
     } else {
-      _errorMessage = result['message'] as String? ?? 'Gagal memuat laporan penjualan';
+      _errorMessage =
+          result['message'] as String? ?? 'Gagal memuat laporan penjualan';
     }
 
     _isLoading = false;
@@ -187,7 +198,7 @@ class SaleProvider extends ChangeNotifier {
     String? startDate,
     String? endDate,
   }) async {
-    _isLoading    = true;
+    _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
@@ -205,7 +216,8 @@ class SaleProvider extends ChangeNotifier {
       final list = (raw is List) ? raw : (raw is Map ? raw['data'] : []);
       _salesReportByProduct = list as List<dynamic>;
     } else {
-      _errorMessage = result['message'] as String? ?? 'Gagal memuat laporan penjualan per produk';
+      _errorMessage = result['message'] as String? ??
+          'Gagal memuat laporan penjualan per produk';
     }
 
     _isLoading = false;
@@ -223,6 +235,8 @@ class SaleProvider extends ChangeNotifier {
   int _toInt(dynamic v) {
     if (v == null) return 0;
     if (v is num) return v.toInt();
-    return int.tryParse(v.toString()) ?? double.tryParse(v.toString())?.toInt() ?? 0;
+    return int.tryParse(v.toString()) ??
+        double.tryParse(v.toString())?.toInt() ??
+        0;
   }
 }
